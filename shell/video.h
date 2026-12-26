@@ -13,6 +13,4 @@ void ogl_init();
 void ogl_render();
 void ogl_deinit();
 
-void smsp_video_screenshot(const char* filename);
-
 #endif

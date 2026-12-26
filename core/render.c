@@ -526,31 +526,18 @@ void palette_sync(int index, int force)
     // if not in mode 4, exit
 
 
-    if(IS_SMS && !force && ((vdp.reg[0] & 4) == 0) )
+    if(!force && ((vdp.reg[0] & 4) == 0) )
         return;
 
-    if(IS_GG)
-    {
-        /* ----BBBBGGGGRRRR */
-        r = (vdp.cram[(index << 1) | (0)] >> 0) & 0x0F;
-        g = (vdp.cram[(index << 1) | (0)] >> 4) & 0x0F;
-        b = (vdp.cram[(index << 1) | (1)] >> 0) & 0x0F;
+
+    /* --BBGGRR */
+    r = (vdp.cram[index] >> 0) & 3;
+    g = (vdp.cram[index] >> 2) & 3;
+    b = (vdp.cram[index] >> 4) & 3;
     
-        r = gg_cram_expand_table[r];
-        g = gg_cram_expand_table[g];
-        b = gg_cram_expand_table[b];
-    }
-    else
-    {
-        /* --BBGGRR */
-        r = (vdp.cram[index] >> 0) & 3;
-        g = (vdp.cram[index] >> 2) & 3;
-        b = (vdp.cram[index] >> 4) & 3;
-    
-        r = sms_cram_expand_table[r];
-        g = sms_cram_expand_table[g];
-        b = sms_cram_expand_table[b];
-    }
+    r = sms_cram_expand_table[r];
+    g = sms_cram_expand_table[g];
+    b = sms_cram_expand_table[b];
 
     pixel[index] = MAKE_PIXEL(r, g, b);
 }

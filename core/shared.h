@@ -35,7 +35,6 @@
 #include "system.h"
 #include "error.h"
 
-#include "state.h"
 #include "loadrom.h"
 #include "hash.h"
 

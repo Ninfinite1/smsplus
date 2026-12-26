@@ -4,13 +4,6 @@
 #include <stdint.h>
 
 enum {
-    SLOT_BIOS   = 0,
-    SLOT_CARD   = 1,
-    SLOT_CART   = 2,
-    SLOT_EXP    = 3
-};
-
-enum {
     MAPPER_NONE         = 0,
     MAPPER_SEGA         = 1,
     MAPPER_CODIES       = 2,
@@ -32,28 +25,6 @@ enum {
     CLOCK_NTSC        = 3579545,
     CLOCK_PAL         = 3579545
 };
-
-enum {
-    CONSOLE_SMS         = 0x20,
-    CONSOLE_SMSJ        = 0x21,
-    CONSOLE_SMS2        = 0x22,
-
-    CONSOLE_GG          = 0x40,
-    CONSOLE_GGMS        = 0x41,
-
-    CONSOLE_MD          = 0x80,
-    CONSOLE_MDPBC       = 0x81,
-    CONSOLE_GEN         = 0x82,
-    CONSOLE_GENPBC      = 0x83
-};
-
-#define HWTYPE_SMS  CONSOLE_SMS
-#define HWTYPE_GG   CONSOLE_GG
-#define HWTYPE_MD   CONSOLE_MD
-
-#define IS_SMS      (sms.console & HWTYPE_SMS)
-#define IS_GG       (sms.console & HWTYPE_GG)
-#define IS_MD       (sms.console & HWTYPE_MD)
 
 enum {
     TERRITORY_DOMESTIC  = 0,

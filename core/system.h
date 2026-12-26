@@ -2,9 +2,6 @@
 #ifndef _SYSTEM_H_
 #define _SYSTEM_H_
 
-#define APP_NAME            "SMS Plus"
-#define APP_VERSION         "1.9-git"
-
 #define PALETTE_SIZE        0x20
 
 /* Mask for removing unused pixel data */
@@ -23,11 +20,6 @@
 #define INPUT_PAUSE         0x00000002  /* Master System only */
 #define INPUT_RESET         0x00000004  /* Master System only */
 
-enum {
-    SRAM_SAVE   = 0,
-    SRAM_LOAD   = 1
-};
-
 
 /* User input structure */
 typedef struct
@@ -44,9 +36,6 @@ typedef struct
     uint8_t pages;
     uint32_t crc;
     uint8_t sha1[20];
-    uint32_t sram_crc;
-    int mapper;
-    uint8_t sram[0x8000];
     uint8_t fcr[4];
 } cart_t;
 
@@ -82,8 +71,5 @@ void system_frame(int skip_render);
 void system_init(void);
 void system_shutdown(void);
 void system_reset(void);
-void system_manage_sram(uint8_t *sram, int slot, int mode);
-void system_poweron(void);
-void system_poweroff(void);
 
 #endif /* _SYSTEM_H_ */

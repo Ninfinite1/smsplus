@@ -34,106 +34,6 @@ void writemem_mapper_sega(int offset, int data)
         sms_mapper_w(offset & 3, data);
 }
 
-void writemem_mapper_codies(int offset, int data)
-{
-    switch(offset & 0xC000)
-    {
-        case 0x0000:
-            sms_mapper_w(1, data);
-            return;
-            
-        case 0x4000:
-            sms_mapper_w(2, data);
-            return;
-            
-        case 0x8000:
-            sms_mapper_w(3, data);
-            return;
-            
-        case 0xC000:
-            cpu_writemap[offset >> 10][offset & 0x03FF] = data;
-            return;
-    }
-
-}
-
-void writemem_mapper_korea(int offset, int data)
-{
-    int i;
-    static const int bank_mask = 0x0F;
-    static const int bank_shift = 13;
-    static const int page_mask = 0x0F;
-    static const int page_shift = 10;
-    uint8_t *base = &cart.rom[(data & bank_mask) << bank_shift];
-
-    switch(offset)
-    {
-        /* 4-bit data written to 0000 maps 8K page to 8000-9FFF */
-        case 0x0000:
-            for(i = 0; i < 8; i++)
-            {
-                cpu_readmap[(0x8000 >> page_shift) + i] = \
-                    &base[(i & page_mask) << page_shift];
-            }
-            return;
-
-        /* 4-bit data written to 0001 maps 8K page to A000-BFFF */
-        case 0x0001:
-            for(i = 0; i < 8; i++)
-            {
-                cpu_readmap[(0xA000 >> page_shift) + i] = \
-                    &base[(i & page_mask) << page_shift];
-            }
-            return;
-
-        /* 4-bit data written to 0002 maps 8K page to 4000-5FFF */
-        case 0x0002:
-            for(i = 0; i < 8; i++)
-            {
-                cpu_readmap[(0x4000 >> page_shift) + i] = \
-                    &base[(i & page_mask) << page_shift];
-            }
-            return;
-
-        /* 4-bit data written to 0003 maps 8K page to 6000-7FFF */
-        case 0x0003:
-            for(i = 0; i < 8; i++)
-            {
-                cpu_readmap[(0x6000 >> page_shift) + i] = \
-                    &base[(i & page_mask) << page_shift];
-            }
-            return;
-    }
-
-    cpu_writemap[offset >> 10][offset & 0x03FF] = data;
-}
-
-void writemem_mapper_korea2(int offset, int data)
-{
-    int i;
-    static const int bank_mask = 0x3F;
-    static const int bank_shift = 13;
-    static const int page_shift = 10;
-    uint8_t *base = &cart.rom[(data & bank_mask) << bank_shift];
-
-    switch(offset)
-    {
-        case 0x4000: /* 6-bit data written to 4000 maps 8K page to 4000-5FFF */
-        case 0x6000: /* 6-bit data written to 6000 maps 8K page to 6000-7FFF */
-        case 0x8000: /* 6-bit data written to 8000 maps 8K page to 8000-9FFF */
-        case 0xA000: /* 6-bit data written to A000 maps 8K page to A000-BFFF */
-            for(i = 0; i < 8; i++)
-            {
-                cpu_readmap[(offset >> page_shift) + i] = \
-                    &base[(i & bank_mask) << page_shift];
-            }
-            return;
-    }
-
-    cpu_writemap[offset >> 10][offset & 0x03FF] = data;
-}
-
-
 void sms_init(void)
 {
     z80_init();
@@ -145,72 +45,12 @@ void sms_init(void)
     data_bus_pulldown   = 0x00;
 
     /* Assign mapper */
-    switch(cart.mapper)
-    {
-        case MAPPER_NONE:
-            cpu_writemem16 = writemem_mapper_none;
-            break;
 
-        case MAPPER_SEGA:
-            cpu_writemem16 = writemem_mapper_sega;
-            break;
+    cpu_writemem16 = writemem_mapper_sega;
 
-        case MAPPER_KOREA:
-            cpu_writemem16 = writemem_mapper_korea;
-            break;
-
-        case MAPPER_KOREA2:
-            cpu_writemem16 = writemem_mapper_korea2;
-            break;
-
-        case MAPPER_CODIES:
-            cpu_writemem16 = writemem_mapper_codies;
-            break;
-
-        default:
-            cpu_writemem16 = writemem_mapper_sega;
-            break;
-    }
-
-    /* Initialize selected console emulation */
-    switch(sms.console)
-    {
-        case CONSOLE_SMS:
-            cpu_writeport16 = sms_port_w;
-            cpu_readport16 = sms_port_r;
-            break;
-  
-        case CONSOLE_SMS2:
-            cpu_writeport16 = sms_port_w;
-            cpu_readport16 = sms_port_r;
-            data_bus_pullup = 0xFF;
-            break;
-
-        case CONSOLE_GG:
-            cpu_writeport16 = gg_port_w;
-            cpu_readport16 = gg_port_r;
-            data_bus_pullup = 0xFF;
-            break;
-
-        case CONSOLE_GGMS:
-            cpu_writeport16 = ggms_port_w;
-            cpu_readport16 = ggms_port_r;
-            data_bus_pullup = 0xFF;
-            break;
-
-        case CONSOLE_GEN:
-        case CONSOLE_MD:
-            cpu_writeport16 = md_port_w;
-            cpu_readport16 = md_port_r;
-            break;
-
-        case CONSOLE_GENPBC:
-        case CONSOLE_MDPBC:
-            cpu_writeport16 = md_port_w;
-            cpu_readport16 = md_port_r;
-            data_bus_pullup = 0xFF;
-            break;
-    }
+    /* Initialize console emulation */
+    cpu_writeport16 = sms_port_w;
+    cpu_readport16 = sms_port_r;
 }
 
 void sms_shutdown(void)
@@ -230,7 +70,6 @@ void sms_reset(void)
     memset(dummy_write, 0, sizeof(dummy_write));
     memset(dummy_read,  0, sizeof(dummy_read));
     memset(sms.wram,    0, sizeof(sms.wram));
-    memset(cart.sram,    0, sizeof(cart.sram));
 
     sms.paused      = 0x00;
     sms.save        = 0x00;
@@ -270,23 +109,10 @@ void sms_mapper_w(int address, int data)
     switch(address)
     {
         case 0:
-            if(data & 8)
+            for(i = 0x20; i <= 0x2F; i++)
             {
-                uint32_t offset = (data & 4) ? 0x4000 : 0x0000;
-                sms.save = 1;
-
-                for(i = 0x20; i <= 0x2F; i++)
-                {
-                    cpu_writemap[i] = cpu_readmap[i]  = &cart.sram[offset + ((i & 0x0F) << 10)];
-                }
-            }
-            else
-            {
-                for(i = 0x20; i <= 0x2F; i++)
-                {          
-                    cpu_readmap[i] = &cart.rom[((cart.fcr[3] % cart.pages) << 14) | ((i & 0x0F) << 10)];
-                    cpu_writemap[i] = dummy_write;
-                }
+                cpu_readmap[i] = &cart.rom[((cart.fcr[3] % cart.pages) << 14) | ((i & 0x0F) << 10)];
+                cpu_writemap[i] = dummy_write;
             }
             break;
 

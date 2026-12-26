@@ -70,10 +70,10 @@ void vdp_reset(void)
     vdp.extended = 0;
     vdp.height = 192;
 
-    bitmap.viewport.x = (IS_GG) ? 48 : 0;
-    bitmap.viewport.y = (IS_GG) ? 24 : 0;
-    bitmap.viewport.w = (IS_GG) ? 160 : 256;
-    bitmap.viewport.h = (IS_GG) ? 144 : 192;
+    bitmap.viewport.x = 0;
+    bitmap.viewport.y = 0;
+    bitmap.viewport.w = 256;
+    bitmap.viewport.h = 192;
     bitmap.viewport.changed = 1;
 
     set_tms_palette();
@@ -92,20 +92,18 @@ void viewport_check(void)
     vdp.mode = (m4 << 3 | m3 << 2 | m2 << 1 | m1 << 0);
 
     // check if this is switching out of tms
-    if(!IS_GG)
+
+    if(m4)
     {
-        if(m4)
+        /* Restore SMS palette */
+        for(i = 0; i < PALETTE_SIZE; i++)
         {
-            /* Restore SMS palette */
-            for(i = 0; i < PALETTE_SIZE; i++)
-            {
-                palette_sync(i, 1);
-            }
+            palette_sync(i, 1);
         }
-        else
-        {
-        	set_tms_palette();
-        }
+    }
+    else
+    {
+        set_tms_palette();
     }
 
     /* Check for extended modes when M4 and M2 are set */
@@ -118,7 +116,7 @@ void viewport_check(void)
             case 0x18: /* 192 */
                 vdp.height = 192;
                 vdp.extended = 0;
-                if(bitmap.viewport.h != 192 && IS_SMS)
+                if(bitmap.viewport.h != 192)
                 {
                     bitmap.viewport.oh = bitmap.viewport.h;
                     bitmap.viewport.h = 192;
@@ -130,7 +128,7 @@ void viewport_check(void)
             case 0x08: /* 240 */
                 vdp.height = 240;
                 vdp.extended = 2;
-                if(bitmap.viewport.h != 240 && IS_SMS)
+                if(bitmap.viewport.h != 240)
                 {
                     bitmap.viewport.oh = bitmap.viewport.h;
                     bitmap.viewport.h = 240;
@@ -142,7 +140,7 @@ void viewport_check(void)
             case 0x10: /* 224 */
                 vdp.height = 224;
                 vdp.extended = 1;
-                if(bitmap.viewport.h != 224 && IS_SMS)
+                if(bitmap.viewport.h != 224)
                 {
                     bitmap.viewport.oh = bitmap.viewport.h;
                     bitmap.viewport.h = 224;
@@ -157,7 +155,7 @@ void viewport_check(void)
     {
         vdp.height = 192;
         vdp.extended = 0;
-        if(bitmap.viewport.h != 192 && IS_SMS)
+        if(bitmap.viewport.h != 192)
         {
             bitmap.viewport.oh = bitmap.viewport.h;
             bitmap.viewport.h = 192;

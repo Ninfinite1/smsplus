@@ -166,17 +166,6 @@ void system_reset(void)
     vdp_reset();
     render_reset();
     sound_reset();
-    system_manage_sram(cart.sram, SLOT_CART, SRAM_LOAD);
-}
-
-void system_poweron(void)
-{
-    system_reset();
-}
-
-void system_poweroff(void)
-{
-    system_manage_sram(cart.sram, SLOT_CART, SRAM_SAVE);
 }
 
 

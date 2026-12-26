@@ -133,16 +133,11 @@ void ogl_init() {
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, gl_texture_id);
 	
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, settings->video_filter ? GL_LINEAR : GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	
 	renderwidth = VIDEO_WIDTH_SMS * settings->video_scale;
 	renderheight = VIDEO_HEIGHT_SMS * settings->video_scale;
-	
-	if (sms.console == CONSOLE_GG) {
-		ggoffset[0] = VIDEO_HEIGHT_SMS;
-		ggoffset[1] = 24 * settings->video_scale;
-	}
 	
 	glViewport(0, 0 - ggoffset[1], renderwidth, renderheight);
 	
@@ -158,61 +153,4 @@ void ogl_deinit() {
 	if (vao) { glDeleteVertexArrays(1, &vao); }
 	if (vbo) { glDeleteBuffers(1, &vbo); }
 	if (pixels) { free(pixels); }
-}
-
-static void smsp_video_screenshot_flip(unsigned char *pixbuf, int width, int height, int bytes) {
-	// Flip the pixels
-	int rowsize = width * bytes;
-	unsigned char *row = (unsigned char*)malloc(rowsize);
-	unsigned char *low = pixbuf;
-	unsigned char *high = &pixbuf[(height - 1) * rowsize];
-	
-	for (; low < high; low += rowsize, high -= rowsize) {
-		memcpy(row, low, rowsize);
-		memcpy(low, high, rowsize);
-		memcpy(high, row, rowsize);
-	}
-	free(row);
-}
-
-void smsp_video_screenshot(const char* filename) {
-	// Take a screenshot in .png format
-	
-	settings_t *settings = smsp_settings_ptr();
-	
-	int sswidth, ssheight;
-	
-	if (sms.console == CONSOLE_GG) {
-		sswidth = VIDEO_WIDTH_GG * settings->video_scale;
-		ssheight = VIDEO_HEIGHT_GG * settings->video_scale;
-	}
-	else {
-		sswidth = renderwidth;
-		ssheight = renderheight;
-	}
-	
-	unsigned char *pixbuf;
-	pixbuf = malloc(sizeof(uint32_t) * sswidth * ssheight);
-	
-	// Read the pixels and flip them vertically
-	glReadPixels(0, 0, sswidth, ssheight, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, pixbuf);
-	smsp_video_screenshot_flip(pixbuf, sswidth, ssheight, 4);
-	
-	static int sshotnum = 1;
-	
-	if (filename == NULL) {
-		// Set the filename
-		char sshotpath[512];
-		snprintf(sshotpath, sizeof(sshotpath), "screenshots/%d.png", sshotnum);
-		sshotnum++;
-		
-		// Save the file
-		stbi_write_png(sshotpath, sswidth, ssheight, 4, (const void *)pixbuf, 4 * sswidth);
-		fprintf(stderr, "Screenshot: %s\n", sshotpath);
-	}
-	else {
-		stbi_write_png(filename, sswidth, ssheight, 4, (const void *)pixbuf, 4 * sswidth);
-	}
-	
-	free(pixbuf);
 }

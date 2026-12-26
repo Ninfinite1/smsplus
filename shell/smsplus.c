@@ -8,9 +8,6 @@
 
 #include <GLFW/glfw3.h>
 
-#define GB_INI_IMPLEMENTATION
-#include "gb_ini.h"
-
 #define MINIAUDIO_IMPLEMENTATION
 #define MA_NO_PULSEAUDIO
 #define MA_NO_JACK
@@ -30,7 +27,6 @@
 #include "video.h"
 
 static settings_t settings;
-static gamedata_t gdata;
 
 static GLFWwindow *window;
 static int frames = 1;
@@ -152,21 +148,6 @@ static void key_callback(GLFWwindow* window, int key, int scancode, int action, 
 		if (action == GLFW_PRESS) { frames = settings.misc_ffspeed; }
 		else if (action == GLFW_RELEASE) { frames = 1; }
 	}
-	/*if (key == GLFW_KEY_F5 && action == GLFW_PRESS) {
-		smsp_state(0, 0); // Save Slot 0
-	}
-	if (key == GLFW_KEY_F6 && action == GLFW_PRESS) {
-		smsp_state(1, 0); // Save Slot 1
-	}
-	if (key == GLFW_KEY_F7 && action == GLFW_PRESS) {
-		smsp_state(0, 1); // Load Slot 0
-	}
-	if (key == GLFW_KEY_F8 && action == GLFW_PRESS) {
-		smsp_state(1, 1); // Load Slot 1
-	}*/
-	if (key == GLFW_KEY_F9 && action == GLFW_PRESS) {
-		smsp_video_screenshot(NULL); // Screenshot
-	}
 	
 	// Console
 	if (key == GLFW_KEY_TAB) { // SMS
@@ -245,140 +226,11 @@ static void key_callback(GLFWwindow* window, int key, int scancode, int action, 
 	}
 }
 
-void smsp_state(int slot, int mode) {
-	// Save and Load States
-	char stpath[PATH_MAX];
-	snprintf(stpath, sizeof(stpath), "%s%s.st%d", gdata.stdir, gdata.gamename, slot);
-	
-	FILE *fd;
-	
-	switch(mode) {
-		case 0:
-			fd = fopen(stpath, "wb");
-			if (fd) {
-				system_save_state(fd);
-				fclose(fd);
-			}
-			break;
-		
-		case 1:
-			fd = fopen(stpath, "rb");
-			if (fd) {
-				system_load_state(fd);
-				fclose(fd);
-			}
-			break;
-	}
-}
-
-void system_manage_sram(uint8_t *sram, int slot, int mode) {
-	// Set up save file name
-	FILE *fd;
-	
-	switch(mode) {
-		case SRAM_SAVE:
-			if(sms.save) {
-				fd = fopen(gdata.sramfile, "wb");
-				if (fd) {
-					fwrite(sram, 0x8000, 1, fd);
-					fclose(fd);
-				}
-			}
-			break;
-		
-		case SRAM_LOAD:
-			fd = fopen(gdata.sramfile, "rb");
-			if (fd) {
-				sms.save = 1;
-				fread(sram, 0x8000, 1, fd);
-				fclose(fd);
-			}
-			else { memset(sram, 0x00, 0x8000); }
-			break;
-	}
-}
-
-static GB_INI_HANDLER(smsp_ini_handler) {
-//const *data, char const *section, char const *name, char const *value
-	#define TEST(s, n) (strcmp(section, s) == 0 && strcmp(name, n) == 0)
-	if (TEST("video", "scale")) { settings.video_scale = atoi(value); }
-	else if (TEST("video", "filter")) { settings.video_filter = atoi(value); }
-	else if (TEST("audio", "rate")) { settings.audio_rate = atoi(value); }
-	else if (TEST("audio", "fm")) { settings.audio_fm = atoi(value); }
-	else if (TEST("audio", "fmtype")) { settings.audio_fmtype = atoi(value); }
-	else if (TEST("misc", "region")) { settings.misc_region = atoi(value); }
-	else if (TEST("misc", "ffspeed")) { settings.misc_ffspeed = atoi(value); }
-	else { return 0; }
-	#undef TEST
-	return 1;
-}
-
-static void smsp_gamedata_set(char *filename) {
-	// Set paths, create directories
-	
-	// Set the game name
-	snprintf(gdata.gamename, sizeof(gdata.gamename), "%s", basename(filename));
-	
-	// Strip the file extension off
-	for (int i = strlen(gdata.gamename) - 1; i > 0; i--) {
-		if (gdata.gamename[i] == '.') {
-			gdata.gamename[i] = '\0';
-			break;
-		}
-	}
-	
-	// Set up the sram directory
-	snprintf(gdata.sramdir, sizeof(gdata.sramdir), "sram/");
-#ifdef _MINGW
-	if (mkdir(gdata.sramdir) && errno != EEXIST) {
-#else
-	if (mkdir(gdata.sramdir, 0755) && errno != EEXIST) {
-#endif
-		fprintf(stderr, "Failed to create %s: %d\n", gdata.sramdir, errno);
-	}
-	
-	// Set up the sram file
-	snprintf(gdata.sramfile, sizeof(gdata.sramfile), "%s%s.sav", gdata.sramdir, gdata.gamename);
-	
-	// Set up the state directory
-	snprintf(gdata.stdir, sizeof(gdata.stdir), "state/");
-#ifdef _MINGW
-	if (mkdir(gdata.stdir) && errno != EEXIST) {
-#else
-	if (mkdir(gdata.stdir, 0755) && errno != EEXIST) {
-#endif
-		fprintf(stderr, "Failed to create %s: %d\n", gdata.stdir, errno);
-	}
-	
-	// Set up the screenshot directory
-#ifdef _MINGW
-	if (mkdir("screenshots/") && errno != EEXIST) {
-#else
-	if (mkdir("screenshots/", 0755) && errno != EEXIST) {
-#endif
-		fprintf(stderr, "Failed to create %s: %d\n", "screenshots/", errno);
-	}
-}
-
 int main (int argc, char *argv[]) {
-	
-	// Print Header
-	fprintf(stdout, "%s %s\n", APP_NAME, APP_VERSION);
-	
-	if(argc < 2) {
-		fprintf(stderr, "Usage: ./smsplus [FILE]\n");
-		exit(1);
-	}
-	
-	smsp_gamedata_set(argv[1]);
-	
-	// Check the type of ROM
-	sms.console = strcmp(strrchr(argv[1], '.'), ".gg") ?
-	CONSOLE_SMS : CONSOLE_GG;
-	
+
 	// Load ROM
-	if(!load_rom(argv[1])) {
-		fprintf(stderr, "Error: Failed to load %s.\n", argv[1]);
+	if(!load_rom()){
+		fprintf(stderr, "Error: Failed to load");
 		exit(1);
 	}
 	
@@ -392,18 +244,10 @@ int main (int argc, char *argv[]) {
 	
 	// Set defaults
 	settings.video_scale = 2;
-	settings.video_filter = 0;
 	settings.audio_rate = 48000;
-	settings.audio_fm = 1;
 	settings.audio_fmtype = SND_EMU2413;
 	settings.misc_region = TERRITORY_DOMESTIC;
 	settings.misc_ffspeed = 2;
-	
-	// Override settings set in the .ini
-	gbIniError err = gb_ini_parse("smsplus.ini", &smsp_ini_handler, &settings);
-	if (err.type != GB_INI_ERROR_NONE) {
-		fprintf(stderr, "Error: No smsplus.ini file found.\n");
-	}
 	
 	// Create video buffer and grab the pointer
 	smsp_video_create_buffer();
@@ -430,11 +274,11 @@ int main (int argc, char *argv[]) {
 	snd.mixer_callback = NULL;
 	
 	sms.territory = settings.misc_region;
-	if (sms.console != CONSOLE_GG) { sms.use_fm = settings.audio_fm; }
+	sms.use_fm = true;
 	
 	// Initialize all systems and power on
 	system_init();
-	system_poweron();
+	system_reset();
 	
 	// Initialize GLFW
 	if (!glfwInit()) { return -1; }
@@ -449,13 +293,9 @@ int main (int argc, char *argv[]) {
 	
 	int windowwidth = VIDEO_WIDTH_SMS * settings.video_scale;
 	int windowheight = VIDEO_HEIGHT_SMS * settings.video_scale;
-	if (sms.console == CONSOLE_GG) {
-		windowwidth = VIDEO_WIDTH_GG * settings.video_scale;
-		windowheight = VIDEO_HEIGHT_GG * settings.video_scale;
-	}
 	
 	// Create a windowed mode window and its OpenGL context
-	window = glfwCreateWindow(windowwidth, windowheight, APP_NAME, NULL, NULL);
+	window = glfwCreateWindow(windowwidth, windowheight, "SMS Plus", NULL, NULL);
 	
 	// If the window can't be created, kill the program
 	if (!window) {
@@ -502,7 +342,6 @@ int main (int argc, char *argv[]) {
 	glfwTerminate();
 	
 	// Shut down
-	system_poweroff();
 	system_shutdown();
 	return 0;
 }

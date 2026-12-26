@@ -117,16 +117,8 @@ uint8_t input_r(int offset)
         if(input.pad[0] & INPUT_BUTTON2)    temp &= ~0x10; /* TL */
         if(input.pad[0] & INPUT_BUTTON1)    temp &= ~0x20; /* TR */
 
-        if(sms.console == CONSOLE_GG)
-        {
-            uint8_t state = sio_r(0x01);
-            temp = (temp & 0x3F) | (state & 0x03) << 6; /* Insert D1,D0 */
-        }
-        else
-        {
-            if(input.pad[1] & INPUT_UP)     temp &= ~0x40; /* D0 */
-            if(input.pad[1] & INPUT_DOWN)   temp &= ~0x80; /* D1 */
-        }
+        if(input.pad[1] & INPUT_UP)     temp &= ~0x40; /* D0 */
+        if(input.pad[1] & INPUT_DOWN)   temp &= ~0x80; /* D1 */
 
         /* Adjust TR state if it is an output */
         if(io_current->tr_dir[0] == PIN_DIR_OUT) {
@@ -137,37 +129,26 @@ uint8_t input_r(int offset)
     else
     {
         /* Input port #1 */
-        if(sms.console == CONSOLE_GG)
-        {
-            uint8_t state = sio_r(0x01);
-            temp = (temp & 0xF0) | ((state & 0x3C) >> 2); /* Insert TR,TL,D3,D2 */
-            temp = (temp & 0x7F) | ((state & 0x40) << 1); /* Insert TH */
-        }
-        else
-        {
-            if(input.pad[1] & INPUT_LEFT)       temp &= ~0x01; /* D2 */
-            if(input.pad[1] & INPUT_RIGHT)      temp &= ~0x02; /* D3 */
-            if(input.pad[1] & INPUT_BUTTON2)    temp &= ~0x04; /* TL */
-            if(input.pad[1] & INPUT_BUTTON1)    temp &= ~0x08; /* TR */
 
-            /* Adjust TR state if it is an output */
-            if(io_current->tr_dir[1] == PIN_DIR_OUT) {
-                temp &= ~0x08;
-                temp |= (io_current->tr_level[1] == PIN_LVL_HI) ? 0x08 : 0x00;
-            }
+        if(input.pad[1] & INPUT_LEFT)       temp &= ~0x01; /* D2 */
+        if(input.pad[1] & INPUT_RIGHT)      temp &= ~0x02; /* D3 */
+        if(input.pad[1] & INPUT_BUTTON2)    temp &= ~0x04; /* TL */
+        if(input.pad[1] & INPUT_BUTTON1)    temp &= ~0x08; /* TR */
+
+        /* Adjust TR state if it is an output */
+        if(io_current->tr_dir[1] == PIN_DIR_OUT) {
+            temp &= ~0x08;
+            temp |= (io_current->tr_level[1] == PIN_LVL_HI) ? 0x08 : 0x00;
+        }
         
-            /* Adjust TH state if it is an output */
-            if(io_current->th_dir[1] == PIN_DIR_OUT) {
-                temp &= ~0x80;
-                temp |= (io_current->th_level[1] == PIN_LVL_HI) ? 0x80 : 0x00;
-            }
-
-            if(input.system & INPUT_RESET)  temp &= ~0x10;
+        /* Adjust TH state if it is an output */
+        if(io_current->th_dir[1] == PIN_DIR_OUT) {
+            temp &= ~0x80;
+            temp |= (io_current->th_level[1] == PIN_LVL_HI) ? 0x80 : 0x00;
         }
 
-        /* /CONT fixed at '1' for SMS/SMS2/GG */
-        /* /CONT fixed at '0' for GEN/MD */
-        if(IS_MD) temp &= ~0x20;
+        if(input.system & INPUT_RESET)  temp &= ~0x10;
+
 
         /* Adjust TH state if it is an output */
         if(io_current->th_dir[0] == PIN_DIR_OUT) {
