@@ -8,136 +8,18 @@
 
 #include <GLFW/glfw3.h>
 
-#define MINIAUDIO_IMPLEMENTATION
-#define MA_NO_PULSEAUDIO
-#define MA_NO_JACK
-#define MA_NO_AAUDIO
-#define MA_NO_OPENSL
-#define MA_NO_WEBAUDIO
-#define MA_NO_DECODING
-#define MA_NO_STDIO
-#include "miniaudio.h"
-
-#define BUFSIZE 6400
-#define CHANNELS 2
-
 #include "shared.h"
 
 #include "smsplus.h"
 #include "video.h"
+#include "audio.h"
 
 static settings_t settings;
 
 static GLFWwindow *window;
 static int frames = 1;
 
-static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-
-static ma_device madevice;
-static int16_t audiobuf[BUFSIZE];
-
-typedef struct aq_t {
-	uint32_t front; // Front of the queue
-	uint32_t rear; // Rear of the queue
-	uint32_t qsize; // Size of the queue
-	uint32_t bsize; // Size of the buffer
-	int16_t *buffer; // Pointer to the buffer
-} aq_t;
-
-static aq_t aq = {0};
-
-static inline void aq_enq(int16_t *data, size_t size) {
-	// Don't overflow the buffer
-	while (aq.qsize >= aq.bsize - (size + 1)) {
-		//fprintf(stderr, "Audio Queue full!\n");
-	}
-	// Lock before adding new data
-	pthread_mutex_lock(&mutex);
-	for (int i = 0; i < size; i++) { // Populate the queue
-		aq.buffer[aq.rear] = data[i];
-		aq.rear = (aq.rear + 1) % aq.bsize;
-		aq.qsize++;
-	}
-	pthread_mutex_unlock(&mutex);
-}
-
-static inline int16_t aq_deq() {
-	if (aq.qsize == 0) {
-		//fprintf(stderr, "Audio Queue underflow!\n");
-		return 0;
-	}
-	int16_t sample = aq.buffer[aq.front];
-	aq.front = (aq.front + 1) % aq.bsize;
-	aq.qsize--;
-	return sample;
-}
-
 settings_t *smsp_settings_ptr() { return &settings; }
-
-static void ma_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount) {
-	(void)pInput; // Don't take input
-	
-	if (aq.qsize < frameCount * CHANNELS) { return; }
-	
-	pthread_mutex_lock(&mutex);
-	int16_t *out = (int16_t*)pOutput;
-	for (int i = 0; i < frameCount * CHANNELS; i++) {
-		out[i] = aq_deq();
-	}
-	pthread_mutex_unlock(&mutex);
-}
-
-void audio_init_ma() {
-	// Set up "config" for playback
-	ma_device_config config = ma_device_config_init(ma_device_type_playback);
-	config.playback.pDeviceID = NULL; // NULL for default
-	config.playback.format = ma_format_s16; // signed 16-bit integers
-	config.playback.channels = CHANNELS; // SMS is stereo
-	config.sampleRate = settings.audio_rate;
-	config.dataCallback = ma_callback;
-	config.pUserData = NULL;
-	
-	// Init hardware device
-	if (ma_device_init(NULL, &config, &madevice) != MA_SUCCESS) {
-        fprintf(stderr, "Failed to open playback device.\n");
-    }
-    else {
-		fprintf(stdout, "Audio: %s, %dHz\n", madevice.playback.name, settings.audio_rate);
-	}
-	
-	if (ma_device_start(&madevice) != MA_SUCCESS) {
-		fprintf(stderr, "Failed to start playback device.\n");
-		ma_device_uninit(&madevice);
-	}
-}
-
-static void audio_init() {
-	// First build the queue
-	aq.front = 0;
-	aq.rear = 0;
-	aq.qsize = 0;
-	aq.bsize = (settings.audio_rate / 60) * 8 * CHANNELS; // hardcoded 8 frames
-	aq.buffer = (int16_t*)malloc(sizeof(int16_t) * aq.bsize);
-	memset(aq.buffer, 0, sizeof(int16_t) * aq.bsize);
-	memset(audiobuf, 0, BUFSIZE * sizeof(int16_t));
-	
-	audio_init_ma();
-}
-
-static void audio_deinit() {
-	// Deinitialize audio
-	ma_device_uninit(&madevice);
-	if (aq.buffer) { free(aq.buffer); }
-}
-
-static void audio_push() {
-	// Interleave the channels
-	for (int i = 0; i < ((settings.audio_rate / 60) * CHANNELS); i++) {
-		audiobuf[i * 2] = snd.output[1][i];
-		audiobuf[i * 2 + 1] = snd.output[0][i];
-	}
-	aq_enq(audiobuf, (settings.audio_rate / 60) * CHANNELS);
-}
 
 static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
 	// Emulator
@@ -234,19 +116,10 @@ int main (int argc, char *argv[]) {
 		exit(1);
 	}
 	
-	fprintf(stdout, "CRC : %08X\n", cart.crc);
-	//fprintf(stdout, "SHA1: %s\n", cart.sha1);
-	fprintf(stdout, "SHA1: ");
-	for (int i = 0; i < SHA1_DIGEST_SIZE; i++) {
-		fprintf(stdout, "%02X", cart.sha1[i]);
-	}
-	fprintf(stdout, "\n");
-	
 	// Set defaults
-	settings.video_scale = 2;
-	settings.audio_rate = 48000;
-	settings.audio_fmtype = SND_EMU2413;
-	settings.misc_region = TERRITORY_DOMESTIC;
+	audio_rate = 48000;
+	settings.audio_fmtype = SND_YM2413;
+	settings.misc_region = TERRITORY_EXPORT;
 	settings.misc_ffspeed = 2;
 	
 	// Create video buffer and grab the pointer
@@ -270,7 +143,7 @@ int main (int argc, char *argv[]) {
 	snd.fps = FPS_NTSC;
 	snd.fm_clock = CLOCK_NTSC;
 	snd.psg_clock = CLOCK_NTSC;
-	snd.sample_rate = settings.audio_rate;
+	snd.sample_rate = audio_rate;
 	snd.mixer_callback = NULL;
 	
 	sms.territory = settings.misc_region;
@@ -291,8 +164,8 @@ int main (int argc, char *argv[]) {
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 	
-	int windowwidth = VIDEO_WIDTH_SMS * settings.video_scale;
-	int windowheight = VIDEO_HEIGHT_SMS * settings.video_scale;
+	int windowwidth = VIDEO_WIDTH_SMS * 2;
+	int windowheight = VIDEO_HEIGHT_SMS * 2;
 	
 	// Create a windowed mode window and its OpenGL context
 	window = glfwCreateWindow(windowwidth, windowheight, "SMS Plus", NULL, NULL);

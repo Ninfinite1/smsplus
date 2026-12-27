@@ -10,14 +10,6 @@
 #include <math.h>
 #include <limits.h>
 
-#ifndef PATH_MAX
-#ifdef  MAX_PATH
-#define PATH_MAX    MAX_PATH
-#else
-#define PATH_MAX    1024
-#endif
-#endif
-
 #include "macros.h"
 #include "z80.h"
 #include "sms.h"
@@ -36,6 +28,5 @@
 #include "error.h"
 
 #include "loadrom.h"
-#include "hash.h"
 
 #endif /* _SHARED_H_ */

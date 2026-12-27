@@ -22,11 +22,6 @@ void read_map(uint8_t *src, int offset, int length)
     }
 }
 
-void writemem_mapper_none(int offset, int data)
-{
-    cpu_writemap[offset >> 10][offset & 0x03FF] = data;
-}
-
 void writemem_mapper_sega(int offset, int data)
 {
     cpu_writemap[offset >> 10][offset & 0x03FF] = data;

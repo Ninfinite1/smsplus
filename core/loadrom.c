@@ -31,9 +31,6 @@ int load_rom()
 
 	fclose(fd);
 
-    /* Don't load games smaller than 16K */
-    if(size < 0x4000) return 0;
-
     /* Take care of image header, if present */
     if((size / 512) & 1)
     {
@@ -42,11 +39,9 @@ int load_rom()
     }
 
     cart.pages = (size / 0x4000);
-    cart.crc = crc32(0L, cart.rom, size);
 
     uint8_t *temprom = malloc(size * sizeof(uint8_t));
     memcpy(temprom, cart.rom, size);
-    sha1(cart.sha1, temprom, size);
     free(temprom);
 
     /* Assign default settings (US NTSC machine) */

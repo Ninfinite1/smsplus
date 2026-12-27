@@ -21,9 +21,7 @@ OBJ	=	obj/z80.o \
 		obj/system.o \
 		obj/error.o
 
-OBJ	+=	obj/state.o	\
-		obj/loadrom.o \
-		obj/hash.o
+OBJ	+=	obj/loadrom.o \
 
 OBJ	+=	obj/sound.o \
 		obj/sn76489.o \
@@ -33,7 +31,8 @@ OBJ	+=	obj/sound.o \
 		obj/stream.o
 
 OBJ	+=	obj/smsplus.o \
-		obj/video.o
+		obj/video.o \
+		obj/audio.o
 
 all: smsplus
 
