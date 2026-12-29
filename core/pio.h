@@ -46,7 +46,7 @@ extern io_state *io_current;
 void pio_init(void);
 void pio_reset(void);
 void pio_shutdown(void);
-void system_assign_device(int port, int type);
+void system_assign_device(int port);
 
 void io_lut_init(void);
 void ioctrl_w(uint8_t data);

@@ -7,8 +7,6 @@
 
 int load_rom()
 {
-    int size;
-
     if(cart.rom)
     {
         free(cart.rom);
@@ -17,39 +15,17 @@ int load_rom()
 
 	FILE *fd = NULL;
 
-	fd = fopen("Sonic the Hedgehog 2 (UE) [!].sms", "rb");
+	fd = fopen("s2.sms", "rb");
 	if(!fd) return 0;
 
-	/* Seek to end of file, and get size */
-	fseek(fd, 0, SEEK_END);
-	size = ftell(fd);
-	fseek(fd, 0, SEEK_SET);
-
-	cart.rom = malloc(size);
+	cart.rom = malloc(524288);
 	if(!cart.rom) return 0;
-	fread(cart.rom, size, 1, fd);
+	fread(cart.rom, 524288, 1, fd);
 
 	fclose(fd);
 
-    /* Take care of image header, if present */
-    if((size / 512) & 1)
-    {
-        size -= 512;
-        memmove(cart.rom, cart.rom + 512, size);
-    }
-
-    cart.pages = (size / 0x4000);
-
-    uint8_t *temprom = malloc(size * sizeof(uint8_t));
-    memcpy(temprom, cart.rom, size);
-    free(temprom);
-
     /* Assign default settings (US NTSC machine) */
     sms.display     = DISPLAY_NTSC;
-    sms.territory   = TERRITORY_EXPORT;
-
-    system_assign_device(PORT_A, DEVICE_PAD2B);
-    system_assign_device(PORT_B, DEVICE_PAD2B);
 
     return 1;
 }

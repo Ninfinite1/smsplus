@@ -12,14 +12,14 @@ void FM_Init(void)
     switch(snd.fm_which)
     {
         case SND_EMU2413:
-            OPLL_init(snd.fm_clock, snd.sample_rate);
+            OPLL_init(3579545, snd.sample_rate);
             opll = OPLL_new();
             OPLL_reset(opll);
             OPLL_reset_patch(opll, 0);
             break;
 
         case SND_YM2413:
-            YM2413Init(1, snd.fm_clock, snd.sample_rate);
+            YM2413Init(1, 3579545, snd.sample_rate);
             YM2413ResetChip(0);
             break;
     }

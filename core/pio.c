@@ -65,33 +65,10 @@ void pio_shutdown(void)
     /* Nothing to do */
 }
 
-
-void system_assign_device(int port, int type)
-{
-    sms.device[port].type = type;
-}
-
 void ioctrl_w(uint8_t data)
 {
     sms.ioctrl = data;
-    io_current = &io_lut[sms.territory][data];
-}
-
-uint8_t device_r(int offset)
-{
-    uint8_t temp = 0x7F;
-
-    switch(sms.device[offset].type)
-    {
-        case DEVICE_NONE:
-            break;
-        case DEVICE_PAD2B:
-            break;
-        case DEVICE_PADDLE:
-            break;
-    }
-
-    return temp;
+    io_current = &io_lut[1][data];
 }
 
 uint8_t input_r(int offset)
@@ -147,7 +124,6 @@ uint8_t input_r(int offset)
             temp |= (io_current->th_level[1] == PIN_LVL_HI) ? 0x80 : 0x00;
         }
 
-        if(input.system & INPUT_RESET)  temp &= ~0x10;
 
 
         /* Adjust TH state if it is an output */
@@ -167,9 +143,6 @@ uint8_t sio_r(int offset)
     {
         case 0: /* Input port #2 */
             temp = 0xE0;
-            if(input.system & INPUT_START)          temp &= ~0x80;
-            if(sms.territory == TERRITORY_DOMESTIC) temp &= ~0x40;
-            if(sms.display == DISPLAY_NTSC)         temp &= ~0x20;
             return temp;
 
         case 1: /* Parallel data register */

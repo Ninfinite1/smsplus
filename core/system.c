@@ -23,27 +23,13 @@ cart_t cart;
 input_t input;
 
 /* Run the virtual console emulation for one frame */
-void system_frame(int skip_render)
+void system_frame()
 {
     static int iline_table[] = {0xC0, 0xE0, 0xF0};
     int lpf = (sms.display == DISPLAY_NTSC) ? 262 : 313;
     int iline;
 
-    /* Debounce pause key */
-    if(input.system & INPUT_PAUSE)
-    {
-        if(!sms.paused)
-        {
-            sms.paused = 1;
-
-            z80_set_irq_line(IRQ_LINE_NMI, ASSERT_LINE);
-            z80_set_irq_line(IRQ_LINE_NMI, CLEAR_LINE);
-        }
-    }
-    else
-    {
-         sms.paused = 0;
-    }
+    sms.paused = 0;
 
     text_counter = 0;
 
@@ -57,10 +43,7 @@ void system_frame(int skip_render)
 
         iline = iline_table[vdp.extended];
 
-        if(!skip_render)
-        {
-            render_line(vdp.line);
-        }
+        render_line(vdp.line);
 
         if(vdp.line <= iline)
         {
@@ -110,7 +93,6 @@ void system_frame(int skip_render)
 
 void system_init(void)
 {
-    error_init();
 
     sms_init();
     pio_init();
@@ -118,7 +100,6 @@ void system_init(void)
     render_init();
     sound_init();
 
-    sms.save = 0;
 }
 
 void system_shutdown(void)
@@ -150,13 +131,11 @@ void system_shutdown(void)
 
 #endif
 
-    sms_shutdown();
     pio_shutdown();
     vdp_shutdown();
     render_shutdown();
     sound_shutdown();
 
-    error_shutdown();
 }
 
 void system_reset(void)

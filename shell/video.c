@@ -9,7 +9,6 @@
 
 #include "shared.h"
 
-#include "smsplus.h"
 #include "video.h"
 
 static uint8_t *pixels = NULL;
@@ -43,11 +42,11 @@ static GLuint fshader;
 static GLuint gl_shader_prog = 0;
 static GLuint gl_texture_id = 0;
 
-static int ggoffset[2] = {0,0};
 
 void smsp_video_create_buffer() {
 	// Create video buffer
-	pixels = calloc(VIDEO_WIDTH_SMS * VIDEO_HEIGHT_SMS * 4, 1);
+	// 196608 is the height and width of the screen multiplied by the granularity
+	pixels = calloc(196608, 1);
 }
 
 uint8_t *smsp_video_pixels_ptr() { return pixels; }
@@ -57,12 +56,12 @@ void ogl_render() {
 	glTexImage2D(GL_TEXTURE_2D,
 				0,
 				GL_RGB,
-				VIDEO_WIDTH_SMS,
-				VIDEO_HEIGHT_SMS,
+				256,
+				192,
 				0,
 				GL_BGRA,
 				GL_UNSIGNED_BYTE,
-		pixels + ggoffset[0]);
+		pixels);
 	
 	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
@@ -71,9 +70,6 @@ void ogl_render() {
 
 void ogl_init() {
 	// Initialize OpenGL
-	
-	// Grab settings pointer
-	settings_t *settings = smsp_settings_ptr();
 	
 	float vertices[] = {
 		-1.0f, -1.0f,	// Vertex 1 (X, Y)
@@ -136,10 +132,10 @@ void ogl_init() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	
-	renderwidth = VIDEO_WIDTH_SMS * 2;
-	renderheight = VIDEO_HEIGHT_SMS * 2;
+	renderwidth = 512;
+	renderheight = 384;
 	
-	glViewport(0, 0 - ggoffset[1], renderwidth, renderheight);
+	glViewport(0, 0, renderwidth, renderheight);
 	
 	glUniform1i(glGetUniformLocation(gl_shader_prog, "gametex"), 0);
 }

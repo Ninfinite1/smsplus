@@ -10,7 +10,6 @@
 #include <math.h>
 #include <limits.h>
 
-#include "macros.h"
 #include "z80.h"
 #include "sms.h"
 #include "pio.h"
@@ -22,10 +21,8 @@
 #include "emu2413.h"
 #include "ym2413.h"
 #include "fmintf.h"
-#include "stream.h"
 #include "sound.h"
 #include "system.h"
-#include "error.h"
 
 #include "loadrom.h"
 

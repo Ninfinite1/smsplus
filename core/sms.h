@@ -8,21 +8,6 @@ enum {
     DISPLAY_PAL         = 1
 };
 
-enum {
-    FPS_NTSC        = 60,
-    FPS_PAL         = 50
-};
-
-enum {
-    CLOCK_NTSC        = 3579545,
-    CLOCK_PAL         = 3579545
-};
-
-enum {
-    TERRITORY_DOMESTIC  = 0,
-    TERRITORY_EXPORT    = 1
-};
-
 /* SMS context */
 typedef struct
 {
@@ -52,12 +37,10 @@ typedef struct
 extern sms_t sms;
 
 extern uint8_t dummy_write[0x400];
-extern uint8_t dummy_read[0x400];
 
 /* Function prototypes */
 void sms_init(void);
 void sms_reset(void);
-void sms_shutdown(void);
 void sms_mapper_w(int address, int data);
 int sms_irq_callback(int param);
 

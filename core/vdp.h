@@ -60,9 +60,6 @@ void vdp_reset(void);
 uint8_t vdp_counter_r(int offset);
 uint8_t vdp_read(int offset);
 void vdp_write(int offset, uint8_t data);
-void gg_vdp_write(int offset, uint8_t data);
-void md_vdp_write(int offset, uint8_t data);
-void tms_write(int offset, int data);
 void viewport_check(void);
 
 #endif /* _VDP_H_ */

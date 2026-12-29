@@ -18,8 +18,7 @@ OBJ	=	obj/z80.o \
 		obj/render.o \
 		obj/tms.o \
 		obj/vdp.o \
-		obj/system.o \
-		obj/error.o
+		obj/system.o
 
 OBJ	+=	obj/loadrom.o \
 
@@ -27,8 +26,7 @@ OBJ	+=	obj/sound.o \
 		obj/sn76489.o \
 		obj/emu2413.o \
 		obj/ym2413.o \
-		obj/fmintf.o \
-		obj/stream.o
+		obj/fmintf.o
 
 OBJ	+=	obj/smsplus.o \
 		obj/video.o \

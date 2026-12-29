@@ -16,9 +16,7 @@
 #define INPUT_BUTTON1       0x00000020
 
 /* These can be used for 'input.system' */
-#define INPUT_START         0x00000001  /* Game Gear only */    
 #define INPUT_PAUSE         0x00000002  /* Master System only */
-#define INPUT_RESET         0x00000004  /* Master System only */
 
 
 /* User input structure */
@@ -33,9 +31,6 @@ typedef struct
 typedef struct
 {
     uint8_t *rom;
-    uint8_t pages;
-    uint32_t crc;
-    uint8_t sha1[20];
     uint8_t fcr[4];
 } cart_t;
 
@@ -45,7 +40,6 @@ typedef struct
     unsigned char *data;
     int width;
     int height;
-    int pitch;
     int depth;
     int granularity;
     struct {
@@ -67,7 +61,7 @@ extern cart_t cart;         /* Game cartridge data */
 extern input_t input;       /* Controller input */
 
 /* Function prototypes */
-void system_frame(int skip_render);
+void system_frame();
 void system_init(void);
 void system_shutdown(void);
 void system_reset(void);

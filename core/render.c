@@ -212,7 +212,7 @@ void render_reset(void)
     int i;
 
     /* Clear display bitmap */
-    memset(bitmap.data, 0, bitmap.pitch * bitmap.height);
+    memset(bitmap.data, 0, 196608);
 
     /* Clear palette */
     for(i = 0; i < PALETTE_SIZE; i++)
@@ -239,7 +239,7 @@ void render_line(int line)
     /* Blank line (full width) */
     if(!(vdp.reg[1] & 0x40))
     {
-        memset(linebuf, BACKDROP_COLOR, bitmap.width);
+        memset(linebuf, BACKDROP_COLOR, 256);
     }
     else
     {
@@ -545,7 +545,7 @@ void palette_sync(int index, int force)
 void remap_internal_to_host(int line)
 {
     int i;
-    uint32_t *p = (uint32_t *)&bitmap.data[(line * bitmap.pitch)];
+    uint32_t *p = (uint32_t *)&bitmap.data[(line * 1024)];
     for(i = bitmap.viewport.x; i < bitmap.viewport.w + bitmap.viewport.x; i++)
     {
         p[i] = pixel[ internal_buffer[i] & PIXEL_MASK ];

@@ -42,7 +42,7 @@ int sound_init(void)
         snd.mixer_callback = sound_mixer_callback;
 
     /* Calculate number of samples generated per frame */
-    snd.sample_count = (snd.sample_rate / snd.fps);
+    snd.sample_count = (snd.sample_rate / 60);
 
     /* Calculate size of sample buffer */
     snd.buffer_size = snd.sample_count * 2;
@@ -84,7 +84,7 @@ int sound_init(void)
     psg_buffer = (int16_t **)&snd.stream[STREAM_PSG_L];
 
     /* Set up SN76489 emulation */
-    SN76489_Init(0, snd.psg_clock, snd.sample_rate);
+    SN76489_Init(0, 3579545, snd.sample_rate);
 
     /* Set up YM2413 emulation */
     FM_Init();

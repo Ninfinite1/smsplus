@@ -109,8 +109,6 @@ unsigned char *cpu_writemap[64];
 #define BIG_SWITCH			1
 #endif
 
-/* big flags array for ADD/ADC/SUB/SBC/CP results */
-#define BIG_FLAGS_ARRAY     0
 
 /* on JP and JR opcodes check for tight loops */
 #define BUSY_LOOP_HACKS 	1
@@ -192,12 +190,6 @@ static uint8_t SZHV_inc[256]; /* zero, sign, half carry and overflow flags INC r
 static uint8_t SZHV_dec[256]; /* zero, sign, half carry and overflow flags DEC r8 */
 
 #include "z80daa.h"
-
-#if BIG_FLAGS_ARRAY
-#include <signal.h>
-static uint8_t *SZHVC_add = 0;
-static uint8_t *SZHVC_sub = 0;
-#endif
 
 /* tmp1 value for ini/inir/outi/otir for [C.1-0][io.1-0] */
 static const uint8_t irep_tmp1[4][4] = {
@@ -976,15 +968,6 @@ static inline uint8_t DEC(uint8_t value)
 /***************************************************************
  * ADD	A,n
  ***************************************************************/
-#if BIG_FLAGS_ARRAY
-#define ADD(value)												\
-{																\
-	uint32_t ah = _AFD & 0xff00;								\
-	uint32_t res = (uint8_t)((ah >> 8) + value);				\
-	_F = SZHVC_add[ah | res];									\
-	_A = res;													\
-}
-#else
 #define ADD(value)												\
 {																\
 	unsigned val = value;										\
@@ -994,20 +977,10 @@ static inline uint8_t DEC(uint8_t value)
 		(((val ^ _A ^ 0x80) & (val ^ res) & 0x80) >> 5);		\
 	_A = (uint8_t)res;											\
 }
-#endif
 
 /***************************************************************
  * ADC	A,n
  ***************************************************************/
-#if BIG_FLAGS_ARRAY
-#define ADC(value)												\
-{																\
-	uint32_t ah = _AFD & 0xff00, c = _AFD & 1;					\
-	uint32_t res = (uint8_t)((ah >> 8) + value + c);			\
-	_F = SZHVC_add[(c << 16) | ah | res];						\
-	_A = res;													\
-}
-#else
 #define ADC(value)												\
 {																\
 	unsigned val = value;										\
@@ -1017,20 +990,10 @@ static inline uint8_t DEC(uint8_t value)
 		(((val ^ _A ^ 0x80) & (val ^ res) & 0x80) >> 5);		\
 	_A = res;													\
 }
-#endif
 
 /***************************************************************
  * SUB	n
  ***************************************************************/
-#if BIG_FLAGS_ARRAY
-#define SUB(value)												\
-{																\
-	uint32_t ah = _AFD & 0xff00;								\
-	uint32_t res = (uint8_t)((ah >> 8) - value);				\
-	_F = SZHVC_sub[ah | res];									\
-	_A = res;													\
-}
-#else
 #define SUB(value)												\
 {																\
 	unsigned val = value;										\
@@ -1040,20 +1003,11 @@ static inline uint8_t DEC(uint8_t value)
 		(((val ^ _A) & (_A ^ res) & 0x80) >> 5);				\
 	_A = res;													\
 }
-#endif
+
 
 /***************************************************************
  * SBC	A,n
  ***************************************************************/
-#if BIG_FLAGS_ARRAY
-#define SBC(value)												\
-{																\
-	uint32_t ah = _AFD & 0xff00, c = _AFD & 1;					\
-	uint32_t res = (uint8_t)((ah >> 8) - value - c);			\
-	_F = SZHVC_sub[(c<<16) | ah | res]; 						\
-	_A = res;													\
-}
-#else
 #define SBC(value)												\
 {																\
 	unsigned val = value;										\
@@ -1063,7 +1017,6 @@ static inline uint8_t DEC(uint8_t value)
 		(((val ^ _A) & (_A ^ res) & 0x80) >> 5);				\
 	_A = res;													\
 }
-#endif
 
 /***************************************************************
  * NEG
@@ -1109,16 +1062,6 @@ static inline uint8_t DEC(uint8_t value)
 /***************************************************************
  * CP	n
  ***************************************************************/
-#if BIG_FLAGS_ARRAY
-#define CP(value)												\
-{																\
-	unsigned val = value;										\
-	uint32_t ah = _AFD & 0xff00;								\
-	uint32_t res = (uint8_t)((ah >> 8) - val);					\
-	_F = (SZHVC_sub[ah | res] & ~(YF | XF)) |					\
-		(val & (YF | XF));										\
-}
-#else
 #define CP(value)												\
 {																\
 	unsigned val = value;										\
@@ -1128,7 +1071,6 @@ static inline uint8_t DEC(uint8_t value)
 		((_A ^ res ^ val) & HF) |								\
 		((((val ^ _A) & (_A ^ res)) >> 5) & VF);				\
 }
-#endif
 
 /***************************************************************
  * EX	AF,AF'
@@ -3567,66 +3509,6 @@ static void take_interrupt(void)
 void z80_init(void)
 {
 	int i, p;
-#if BIG_FLAGS_ARRAY
-	if( !SZHVC_add || !SZHVC_sub )
-	{
-		int oldval, newval, val;
-		uint8_t *padd, *padc, *psub, *psbc;
-		/* allocate big flag arrays once */
-		SZHVC_add = (uint8_t *)malloc(2*256*256);
-		SZHVC_sub = (uint8_t *)malloc(2*256*256);
-		if( !SZHVC_add || !SZHVC_sub )
-		{
-			LOG(("Z80: failed to allocate 2 * 128K flags arrays!!!\n"));
-			raise(SIGABRT);
-		}
-		padd = &SZHVC_add[	0*256];
-		padc = &SZHVC_add[256*256];
-		psub = &SZHVC_sub[	0*256];
-		psbc = &SZHVC_sub[256*256];
-		for (oldval = 0; oldval < 256; oldval++)
-		{
-			for (newval = 0; newval < 256; newval++)
-			{
-				/* add or adc w/o carry set */
-				val = newval - oldval;
-				*padd = (newval) ? ((newval & 0x80) ? SF : 0) : ZF;
-				*padd |= (newval & (YF | XF));	/* undocumented flag bits 5+3 */
-				if( (newval & 0x0f) < (oldval & 0x0f) ) *padd |= HF;
-				if( newval < oldval ) *padd |= CF;
-				if( (val^oldval^0x80) & (val^newval) & 0x80 ) *padd |= VF;
-				padd++;
-
-				/* adc with carry set */
-				val = newval - oldval - 1;
-				*padc = (newval) ? ((newval & 0x80) ? SF : 0) : ZF;
-				*padc |= (newval & (YF | XF));	/* undocumented flag bits 5+3 */
-				if( (newval & 0x0f) <= (oldval & 0x0f) ) *padc |= HF;
-				if( newval <= oldval ) *padc |= CF;
-				if( (val^oldval^0x80) & (val^newval) & 0x80 ) *padc |= VF;
-				padc++;
-
-				/* cp, sub or sbc w/o carry set */
-				val = oldval - newval;
-				*psub = NF | ((newval) ? ((newval & 0x80) ? SF : 0) : ZF);
-				*psub |= (newval & (YF | XF));	/* undocumented flag bits 5+3 */
-				if( (newval & 0x0f) > (oldval & 0x0f) ) *psub |= HF;
-				if( newval > oldval ) *psub |= CF;
-				if( (val^oldval) & (oldval^newval) & 0x80 ) *psub |= VF;
-				psub++;
-
-				/* sbc with carry set */
-				val = oldval - newval - 1;
-				*psbc = NF | ((newval) ? ((newval & 0x80) ? SF : 0) : ZF);
-				*psbc |= (newval & (YF | XF));	/* undocumented flag bits 5+3 */
-				if( (newval & 0x0f) >= (oldval & 0x0f) ) *psbc |= HF;
-				if( newval >= oldval ) *psbc |= CF;
-				if( (val^oldval) & (oldval^newval) & 0x80 ) *psbc |= VF;
-				psbc++;
-			}
-		}
-	}
-#endif
 	for (i = 0; i < 256; i++)
 	{
 		p = 0;
@@ -3687,12 +3569,6 @@ void z80_reset(void *param)
 
 void z80_exit(void)
 {
-#if BIG_FLAGS_ARRAY
-	if (SZHVC_add) free(SZHVC_add);
-	SZHVC_add = NULL;
-	if (SZHVC_sub) free(SZHVC_sub);
-	SZHVC_sub = NULL;
-#endif
 }
 
 /****************************************************************************
