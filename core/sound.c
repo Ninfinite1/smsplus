@@ -17,21 +17,13 @@ int sound_init(void)
     int i;
 
     /* Save register settings */
-    if(snd.enabled && sms.use_fm)
-    {
-        restore_fm = 1;
-        buf = malloc(FM_GetContextSize());
-        FM_GetContext(buf);
-    }
+    restore_fm = 1;
+    buf = malloc(FM_GetContextSize());
+    FM_GetContext(buf);
 
     /* If we are reinitializing, shut down sound emulation */
-    if(snd.enabled)
-    {
-        sound_shutdown();
-    }
+    sound_shutdown();
 
-    /* Disable sound until initialization is complete */
-    snd.enabled = 0;
 
     /* Check if sample rate is invalid */
     if(snd.sample_rate < 8000 || snd.sample_rate > 48000)
@@ -56,7 +48,7 @@ int sound_init(void)
 
 	/* Prepare incremental info */
     snd.done_so_far = 0;
-    smptab_len = (sms.display == DISPLAY_NTSC) ? 262 : 313;
+    smptab_len = 262;
     smptab = malloc(smptab_len * sizeof(int));
     if(!smptab) return 0;
     for (i = 0; i < smptab_len; i++)
@@ -89,9 +81,6 @@ int sound_init(void)
     /* Set up YM2413 emulation */
     FM_Init();
 
-    /* Inform other functions that we can use sound */
-    snd.enabled = 1;
-
     /* Restore YM2413 register settings */
     if(restore_fm)
     {
@@ -105,9 +94,6 @@ int sound_init(void)
 void sound_shutdown(void)
 {
     int i;
-
-    if(!snd.enabled)
-        return;
 
     /* Free emulated sound streams */
     for(i = 0; i < STREAM_MAX; i++)
@@ -139,8 +125,6 @@ void sound_shutdown(void)
 
 void sound_reset(void)
 {
-    if(!snd.enabled)
-        return;
 
     /* Reset SN76489 emulator */
     SN76489_Reset(0);
@@ -154,8 +138,6 @@ void sound_update(int line)
 {
     int16_t *fm[2], *psg[2];
 	
-    if(!snd.enabled)
-        return;
 
     /* Finish buffers at end of frame */
     if(line == smptab_len - 1)
@@ -219,8 +201,6 @@ void sound_mixer_callback(int16_t **stream, int16_t **output, int length)
 
 void psg_stereo_w(int data)
 {
-    if(!snd.enabled)
-        return;
     SN76489_GGStereoWrite(0, data);
 }
 
@@ -231,8 +211,6 @@ void stream_update(int which, int position)
 
 void psg_write(int data)
 {
-    if(!snd.enabled)
-        return;
     SN76489_Write(0, data);
 }
 
@@ -252,9 +230,6 @@ void fmunit_detect_w(int data)
 
 void fmunit_write(int offset, int data)
 {
-    if(!snd.enabled || !sms.use_fm)
-        return;
-
     FM_Write(offset, data);
 }
 

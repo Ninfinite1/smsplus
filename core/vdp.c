@@ -3,7 +3,6 @@
     Video Display Processor (VDP) emulation.
 */
 #include "shared.h"
-#include "hvc.h"
 
 static const uint8_t tms_crom[] =
 {
@@ -30,24 +29,10 @@ static const uint8_t tms_crom[] =
 /* VDP context */
 vdp_t vdp;
 
-
-/* Initialize VDP emulation */
-void vdp_init(void)
-{
-    vdp_reset();
-}
-
-void vdp_shutdown(void)
-{
-    /* Nothing to do */
-}
-
 void set_tms_palette(void)
 {
-	int i;
-	
     /* Load TMS9918 palette */
-    for(i = 0; i < PALETTE_SIZE; i++)
+    for(int i = 0; i < PALETTE_SIZE; i++)
     {
         int r, g, b;
 
@@ -63,26 +48,8 @@ void set_tms_palette(void)
 	}
 }
 
-/* Reset VDP emulation */
-void vdp_reset(void)
-{
-    memset(&vdp, 0, sizeof(vdp_t));
-    vdp.extended = 0;
-    vdp.height = 192;
-
-    bitmap.viewport.x = 0;
-    bitmap.viewport.y = 0;
-    bitmap.viewport.w = 256;
-    bitmap.viewport.h = 192;
-    bitmap.viewport.changed = 1;
-
-    set_tms_palette();
-}
-
-
 void viewport_check(void)
 {
-    int i;
 
     int m1 = (vdp.reg[1] >> 4) & 1;
     int m3 = (vdp.reg[1] >> 3) & 1;
@@ -93,76 +60,15 @@ void viewport_check(void)
 
     // check if this is switching out of tms
 
-    if(m4)
+
+    /* Restore SMS palette */
+    for(int i = 0; i < PALETTE_SIZE; i++)
     {
-        /* Restore SMS palette */
-        for(i = 0; i < PALETTE_SIZE; i++)
-        {
-            palette_sync(i, 1);
-        }
-    }
-    else
-    {
-        set_tms_palette();
+        palette_sync(i, 1);
     }
 
-    /* Check for extended modes when M4 and M2 are set */
-    if((vdp.reg[0] & 0x06) == 0x06)
-    {
-        /* Examine M1 and M3 to determine selected mode */
-        switch(vdp.reg[1] & 0x18)
-        {
-            case 0x00: /* 192 */
-            case 0x18: /* 192 */
-                vdp.height = 192;
-                vdp.extended = 0;
-                if(bitmap.viewport.h != 192)
-                {
-                    bitmap.viewport.oh = bitmap.viewport.h;
-                    bitmap.viewport.h = 192;
-                    bitmap.viewport.changed = 1;
-                }
-                vdp.ntab = (vdp.reg[2] << 10) & 0x3800;
-                break;
+    vdp.ntab = (vdp.reg[2] << 10) & 0x3800;
 
-            case 0x08: /* 240 */
-                vdp.height = 240;
-                vdp.extended = 2;
-                if(bitmap.viewport.h != 240)
-                {
-                    bitmap.viewport.oh = bitmap.viewport.h;
-                    bitmap.viewport.h = 240;
-                    bitmap.viewport.changed = 1;
-                }
-                vdp.ntab = ((vdp.reg[2] << 10) & 0x3000) | 0x0700;
-                break;
-
-            case 0x10: /* 224 */
-                vdp.height = 224;
-                vdp.extended = 1;
-                if(bitmap.viewport.h != 224)
-                {
-                    bitmap.viewport.oh = bitmap.viewport.h;
-                    bitmap.viewport.h = 224;
-                    bitmap.viewport.changed = 1;
-                }
-                vdp.ntab = ((vdp.reg[2] << 10) & 0x3000) | 0x0700;
-                break;
-
-        }
-    }
-    else
-    {
-        vdp.height = 192;
-        vdp.extended = 0;
-        if(bitmap.viewport.h != 192)
-        {
-            bitmap.viewport.oh = bitmap.viewport.h;
-            bitmap.viewport.h = 192;
-            bitmap.viewport.changed = 1;
-        }
-        vdp.ntab = (vdp.reg[2] << 10) & 0x3800;
-    }
 
     vdp.pn = (vdp.reg[2] << 10) & 0x3C00;
     vdp.ct = (vdp.reg[3] <<  6) & 0x3FC0;
@@ -299,47 +205,13 @@ void vdp_write(int offset, uint8_t data)
     }
 }
 
-uint8_t vdp_read(int offset)
+uint8_t vdp_read()
 {
-    uint8_t temp;
-
-    switch(offset & 1)
-    {
-        case 0: /* CPU <-> VDP data buffer */
-            vdp.pending = 0;
-            temp = vdp.buffer;
-            vdp.buffer = vdp.vram[vdp.addr & 0x3FFF];
-            vdp.addr = (vdp.addr + 1) & 0x3FFF;
-            return temp;
-
-        case 1: /* Status flags */
-            temp = vdp.status;
-            vdp.pending = 0;
-            vdp.status = 0;
-            vdp.vint_pending = 0;
-            vdp.hint_pending = 0;
-            z80_set_irq_line(0, CLEAR_LINE);
-            return temp;
-    }
-
-    /* Just to please the compiler */
-    return -1;
-}
-
-uint8_t vdp_counter_r(int offset)
-{
-    int pixel;
-
-    switch(offset & 1)
-    {
-        case 0: /* V Counter */
-            return vc_table[sms.display][vdp.extended][vdp.line & 0x1FF];
-
-        case 1: /* H Counter */
-            pixel = (((z80_get_elapsed_cycles() % CYCLES_PER_LINE) / 4) * 3) * 2;
-            return hc_table[0][(pixel >> 1) & 0x01FF];
-    }
-
-    /* Just to please the compiler */
-    return -1;
+    uint8_t temp = vdp.status;
+    vdp.pending = 0;
+    vdp.status = 0;
+    vdp.vint_pending = 0;
+    vdp.hint_pending = 0;
+    z80_set_irq_line(0, CLEAR_LINE);
+    return temp;
 }

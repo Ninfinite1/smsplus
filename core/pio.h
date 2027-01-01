@@ -45,12 +45,11 @@ extern io_state *io_current;
 /* Function prototypes */
 void pio_init(void);
 void pio_reset(void);
-void pio_shutdown(void);
 void system_assign_device(int port);
 
 void io_lut_init(void);
 void ioctrl_w(uint8_t data);
-uint8_t input_r(int offset);
+uint8_t input_r();
 void sio_w(int offset, int data);
 uint8_t sio_r(int offset);
 

@@ -15,49 +15,15 @@
 #define INPUT_BUTTON2       0x00000010
 #define INPUT_BUTTON1       0x00000020
 
-/* These can be used for 'input.system' */
-#define INPUT_PAUSE         0x00000002  /* Master System only */
-
 
 /* User input structure */
 typedef struct
 {
     uint32_t pad[2];
-    uint8_t analog[2];
-    uint32_t system;
 } input_t;
 
-/* Game image structure */
-typedef struct
-{
-    uint8_t *rom;
-    uint8_t fcr[4];
-} cart_t;
-
-/* Bitmap structure */
-typedef struct
-{
-    unsigned char *data;
-    int width;
-    int height;
-    int depth;
-    int granularity;
-    struct {
-        int x, y, w, h;
-        int ox, oy, ow, oh;
-        int changed;
-    } viewport;        
-    struct
-    {
-        uint8_t color[PALETTE_SIZE][3];
-        uint8_t dirty[PALETTE_SIZE];
-        uint8_t update;
-    }pal;
-} bitmap_t;
-
 /* Global variables */
-extern bitmap_t bitmap;     /* Display bitmap */
-extern cart_t cart;         /* Game cartridge data */
+extern uint8_t *rom;         /* Game rom data */
 extern input_t input;       /* Controller input */
 
 /* Function prototypes */

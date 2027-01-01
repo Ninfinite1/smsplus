@@ -41,7 +41,7 @@ extern uint8_t dummy_write[0x400];
 /* Function prototypes */
 void sms_init(void);
 void sms_reset(void);
-void sms_mapper_w(int address, int data);
+void sms_mapper_w(int data);
 int sms_irq_callback(int param);
 
 #endif /* _SMS_H_ */

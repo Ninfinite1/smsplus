@@ -814,27 +814,6 @@ static inline uint32_t ARG16(void)
 	}
 
 /***************************************************************
- * RETN
- ***************************************************************/
-#define RETN	{												\
-    LOG(("Z80 #%d RETN IFF1:%d IFF2:%d\n", 0, _IFF1, _IFF2));	\
-	POP(PC);													\
-	change_pc16(_PCD);											\
-	if( _IFF1 == 0 && _IFF2 == 1 )								\
-	{															\
-		_IFF1 = 1;												\
-		if( Z80.irq_state != CLEAR_LINE ||						\
-			Z80.request_irq >= 0 )								\
-		{														\
-			LOG(("Z80 #%d RETN takes IRQ\n",					\
-                0));											\
-			take_interrupt();									\
-		}														\
-	}															\
-	else _IFF1 = _IFF2; 										\
-}
-
-/***************************************************************
  * RETI
  ***************************************************************/
 #define RETI	{												\
@@ -1366,24 +1345,6 @@ static inline uint8_t SET(uint8_t bit, uint8_t value)
 }
 
 /***************************************************************
- * IND
- ***************************************************************/
-#define IND {													\
-	uint8_t io = IN(_BC); 										\
-	_B--;														\
-	WM( _HL, io );												\
-	_HL--;														\
-	_F = SZ[_B];												\
-	if( io & SF ) _F |= NF; 									\
-	if( ( ( (_C - 1) & 0xff) + io) & 0x100 ) _F |= HF | CF; 	\
-	if( (drep_tmp1[_C & 3][io & 3] ^							\
-		 breg_tmp2[_B] ^										\
-		 (_C >> 2) ^											\
-		 (io >> 2)) & 1 )										\
-		_F |= PF;												\
-}
-
-/***************************************************************
  * OUTD
  ***************************************************************/
 #define OUTD {													\
@@ -1466,18 +1427,6 @@ static inline uint8_t SET(uint8_t bit, uint8_t value)
 		_PC -= 2;												\
 		CC(ex,0xb9);											\
 	}
-
-/***************************************************************
- * INDR
- ***************************************************************/
-#define INDR													\
-	IND;														\
-	if( _B )													\
-	{															\
-		_PC -= 2;												\
-		CC(ex,0xba);											\
-	}
-
 /***************************************************************
  * OTDR
  ***************************************************************/
@@ -2777,7 +2726,7 @@ OP(ed,41) { OUT(_BC,_B);											} /* OUT  (C),B 	  */
 OP(ed,42) { SBC16( BC );											} /* SBC  HL,BC 	  */
 OP(ed,43) { EA = ARG16(); WM16( EA, &Z80.BC );						} /* LD   (w),BC	  */
 OP(ed,44) { NEG;													} /* NEG			  */
-OP(ed,45) { RETN;													} /* RETN;			  */
+OP(ed,45) { ;													} /* RETN;			  */
 OP(ed,46) { _IM = 0;												} /* IM   0 		  */
 OP(ed,47) { LD_I_A; 												} /* LD   I,A		  */
 
@@ -2795,7 +2744,7 @@ OP(ed,51) { OUT(_BC,_D);											} /* OUT  (C),D 	  */
 OP(ed,52) { SBC16( DE );											} /* SBC  HL,DE 	  */
 OP(ed,53) { EA = ARG16(); WM16( EA, &Z80.DE );						} /* LD   (w),DE	  */
 OP(ed,54) { NEG;													} /* NEG			  */
-OP(ed,55) { RETN;													} /* RETN;			  */
+OP(ed,55) { ;													} /* RETN;			  */
 OP(ed,56) { _IM = 1;												} /* IM   1 		  */
 OP(ed,57) { LD_A_I; 												} /* LD   A,I		  */
 
@@ -2813,7 +2762,7 @@ OP(ed,61) { OUT(_BC,_H);											} /* OUT  (C),H 	  */
 OP(ed,62) { SBC16( HL );											} /* SBC  HL,HL 	  */
 OP(ed,63) { EA = ARG16(); WM16( EA, &Z80.HL );						} /* LD   (w),HL	  */
 OP(ed,64) { NEG;													} /* NEG			  */
-OP(ed,65) { RETN;													} /* RETN;			  */
+OP(ed,65) { ;													} /* RETN;			  */
 OP(ed,66) { _IM = 0;												} /* IM   0 		  */
 OP(ed,67) { RRD;													} /* RRD  (HL)		  */
 
@@ -2831,7 +2780,7 @@ OP(ed,71) { OUT(_BC,0); 											} /* OUT  (C),0 	  */
 OP(ed,72) { SBC16( SP );											} /* SBC  HL,SP 	  */
 OP(ed,73) { EA = ARG16(); WM16( EA, &Z80.SP );						} /* LD   (w),SP	  */
 OP(ed,74) { NEG;													} /* NEG			  */
-OP(ed,75) { RETN;													} /* RETN;			  */
+OP(ed,75) { ;													} /* RETN;			  */
 OP(ed,76) { _IM = 1;												} /* IM   1 		  */
 OP(ed,77) { illegal_2();											} /* DB   ED,77 	  */
 
@@ -2891,7 +2840,7 @@ OP(ed,a7) { illegal_2();											} /* DB   ED		  */
 
 OP(ed,a8) { LDD;													} /* LDD			  */
 OP(ed,a9) { CPD;													} /* CPD			  */
-OP(ed,aa) { IND;													} /* IND			  */
+OP(ed,aa) { ;													} /* IND			  */
 OP(ed,ab) { OUTD;													} /* OUTD			  */
 OP(ed,ac) { illegal_2();											} /* DB   ED		  */
 OP(ed,ad) { illegal_2();											} /* DB   ED		  */
@@ -2909,7 +2858,7 @@ OP(ed,b7) { illegal_2();											} /* DB   ED		  */
 
 OP(ed,b8) { LDDR;													} /* LDDR			  */
 OP(ed,b9) { CPDR;													} /* CPDR			  */
-OP(ed,ba) { INDR;													} /* INDR			  */
+OP(ed,ba) { ;													} /* INDR			  */
 OP(ed,bb) { OTDR;													} /* OTDR			  */
 OP(ed,bc) { illegal_2();											} /* DB   ED		  */
 OP(ed,bd) { illegal_2();											} /* DB   ED		  */
@@ -3655,92 +3604,9 @@ void z80_set_cycle_table (int which, void *new_table)
 /****************************************************************************
  * Return a specific register
  ****************************************************************************/
-unsigned z80_get_reg (int regnum)
+unsigned z80_get_reg ()
 {
-	switch( regnum )
-	{
-		case REG_PC: return _PCD;
-		case Z80_PC: return Z80.PC.w.l;
-		case REG_SP: return _SPD;
-		case Z80_SP: return Z80.SP.w.l;
-		case Z80_AF: return Z80.AF.w.l;
-		case Z80_BC: return Z80.BC.w.l;
-		case Z80_DE: return Z80.DE.w.l;
-		case Z80_HL: return Z80.HL.w.l;
-		case Z80_IX: return Z80.IX.w.l;
-		case Z80_IY: return Z80.IY.w.l;
-		case Z80_R: return (Z80.R & 0x7f) | (Z80.R2 & 0x80);
-		case Z80_I: return Z80.I;
-		case Z80_AF2: return Z80.AF2.w.l;
-		case Z80_BC2: return Z80.BC2.w.l;
-		case Z80_DE2: return Z80.DE2.w.l;
-		case Z80_HL2: return Z80.HL2.w.l;
-		case Z80_IM: return Z80.IM;
-		case Z80_IFF1: return Z80.IFF1;
-		case Z80_IFF2: return Z80.IFF2;
-		case Z80_HALT: return Z80.HALT;
-		case Z80_NMI_STATE: return Z80.nmi_state;
-		case Z80_IRQ_STATE: return Z80.irq_state;
-		case Z80_DC0: return Z80.int_state[0];
-		case Z80_DC1: return Z80.int_state[1];
-		case Z80_DC2: return Z80.int_state[2];
-		case Z80_DC3: return Z80.int_state[3];
-		case REG_PREVIOUSPC: return Z80.PREPC.w.l;
-		default:
-			if( regnum <= REG_SP_CONTENTS )
-			{
-				unsigned offset = _SPD + 2 * (REG_SP_CONTENTS - regnum);
-				if( offset < 0xffff )
-					return RM( offset ) | ( RM( offset + 1) << 8 );
-			}
-	}
-	return 0;
-}
-
-/****************************************************************************
- * Set a specific register
- ****************************************************************************/
-void z80_set_reg (int regnum, unsigned val)
-{
-	switch( regnum )
-	{
-		case REG_PC: _PC = val; change_pc16(_PCD); break;
-		case Z80_PC: Z80.PC.w.l = val; break;
-		case REG_SP: _SP = val; break;
-		case Z80_SP: Z80.SP.w.l = val; break;
-		case Z80_AF: Z80.AF.w.l = val; break;
-		case Z80_BC: Z80.BC.w.l = val; break;
-		case Z80_DE: Z80.DE.w.l = val; break;
-		case Z80_HL: Z80.HL.w.l = val; break;
-		case Z80_IX: Z80.IX.w.l = val; break;
-		case Z80_IY: Z80.IY.w.l = val; break;
-		case Z80_R: Z80.R = val; Z80.R2 = val & 0x80; break;
-		case Z80_I: Z80.I = val; break;
-		case Z80_AF2: Z80.AF2.w.l = val; break;
-		case Z80_BC2: Z80.BC2.w.l = val; break;
-		case Z80_DE2: Z80.DE2.w.l = val; break;
-		case Z80_HL2: Z80.HL2.w.l = val; break;
-		case Z80_IM: Z80.IM = val; break;
-		case Z80_IFF1: Z80.IFF1 = val; break;
-		case Z80_IFF2: Z80.IFF2 = val; break;
-		case Z80_HALT: Z80.HALT = val; break;
-		case Z80_NMI_STATE: z80_set_irq_line(IRQ_LINE_NMI,val); break;
-		case Z80_IRQ_STATE: z80_set_irq_line(0,val); break;
-		case Z80_DC0: Z80.int_state[0] = val; break;
-		case Z80_DC1: Z80.int_state[1] = val; break;
-		case Z80_DC2: Z80.int_state[2] = val; break;
-		case Z80_DC3: Z80.int_state[3] = val; break;
-		default:
-			if( regnum <= REG_SP_CONTENTS )
-			{
-				unsigned offset = _SPD + 2 * (REG_SP_CONTENTS - regnum);
-				if( offset < 0xffff )
-				{
-					WM( offset, val & 0xff );
-					WM( offset+1, (val >> 8) & 0xff );
-				}
-			}
-	}
+	return Z80.PC.w.l;
 }
 
 /****************************************************************************

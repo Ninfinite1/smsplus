@@ -18,15 +18,13 @@
 
 #include "shared.h"
 
-bitmap_t bitmap;
-cart_t cart;                
+uint8_t *rom;
 input_t input;
 
 /* Run the virtual console emulation for one frame */
 void system_frame()
 {
-    static int iline_table[] = {0xC0, 0xE0, 0xF0};
-    int lpf = (sms.display == DISPLAY_NTSC) ? 262 : 313;
+    int lpf = 262;
     int iline;
 
     sms.paused = 0;
@@ -41,7 +39,7 @@ void system_frame()
     {
         z80_execute(227);
 
-        iline = iline_table[vdp.extended];
+        iline = 0xC0;
 
         render_line(vdp.line);
 
@@ -93,57 +91,20 @@ void system_frame()
 
 void system_init(void)
 {
-
     sms_init();
     pio_init();
-    vdp_init();
     render_init();
     sound_init();
-
 }
 
 void system_shutdown(void)
 {
-#ifdef DEBUG
-    int i;
-
-    error("PC:%04X\tSP:%04X\n", z80_get_reg(Z80_PC), z80_get_reg(Z80_SP));
-    error("AF:%04X\tAF:%04X\n", z80_get_reg(Z80_AF), z80_get_reg(Z80_AF2));
-    error("BC:%04X\tBC:%04X\n", z80_get_reg(Z80_BC), z80_get_reg(Z80_BC2));
-    error("DE:%04X\tDE:%04X\n", z80_get_reg(Z80_DE), z80_get_reg(Z80_DE2));
-    error("HL:%04X\tHL:%04X\n", z80_get_reg(Z80_HL), z80_get_reg(Z80_HL2));
-    error("IX:%04X\tIY:%04X\n", z80_get_reg(Z80_IX), z80_get_reg(Z80_IY));
-
-    for(i = 0; i <= 0x0A; i++)
-        error("%02X ", vdp.reg[i]);
-    error("\n");
-
-    error("MODE:%02X\n", vdp.mode & 7);
-    error("PN:%04X\n", vdp.pn);
-    error("CT:%04X\n", vdp.ct);
-    error("PG:%04X\n", vdp.pg);
-    error("SA:%04X\n", vdp.sa);
-    error("SG:%04X\n", vdp.sg);
-
-    error("\n");
-
-
-
-#endif
-
-    pio_shutdown();
-    vdp_shutdown();
-    render_shutdown();
     sound_shutdown();
-
 }
 
 void system_reset(void)
 {
-    sms_reset();
-    pio_reset();
-    vdp_reset();
-    render_reset();
+    set_tms_palette();
     sound_reset();
 }
 

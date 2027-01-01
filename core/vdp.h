@@ -13,13 +13,6 @@
 
 */
 
-/* Display timing (NTSC) */
-
-#define MASTER_CLOCK        3579545
-#define LINES_PER_FRAME     262
-#define FRAMES_PER_SECOND   60
-#define CYCLES_PER_LINE     ((MASTER_CLOCK / FRAMES_PER_SECOND) / LINES_PER_FRAME)
-
 /* VDP context */
 typedef struct
 {
@@ -54,11 +47,8 @@ typedef struct
 extern vdp_t vdp;
 
 /* Function prototypes */
-void vdp_init(void);
-void vdp_shutdown(void);
-void vdp_reset(void);
-uint8_t vdp_counter_r(int offset);
-uint8_t vdp_read(int offset);
+void set_tms_palette(void);
+uint8_t vdp_read();
 void vdp_write(int offset, uint8_t data);
 void viewport_check(void);
 

@@ -13,6 +13,8 @@
 #include "video.h"
 #include "audio.h"
 
+uint8_t *pixels = NULL;
+
 static GLFWwindow *window;
 
 static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
@@ -92,18 +94,12 @@ int main (int argc, char *argv[]) {
 	audio_rate = 48000;
 	
 	// Create video buffer and grab the pointer
-	smsp_video_create_buffer();
-	uint8_t *pixels = smsp_video_pixels_ptr();
-	
-	// Set parameters for internal bitmap
-	bitmap.data = pixels;
+	pixels = calloc(196608, 1);
 	
 	// Set parameters for internal sound
 	snd.fm_which = SND_YM2413;
 	snd.sample_rate = audio_rate;
 	snd.mixer_callback = NULL;
-
-	sms.use_fm = true;
 	
 	// Initialize all systems and power on
 	system_init();
@@ -147,9 +143,6 @@ int main (int argc, char *argv[]) {
 	while (!glfwWindowShouldClose(window)) {
 		// Push audio samples
 		audio_push();
-		
-		// Refresh video data
-		bitmap.data = pixels;
 		
 		// Execute frame(s)
 		system_frame();

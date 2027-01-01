@@ -86,10 +86,6 @@ static inline void write_dword(void *address, uint32_t data)
 /****************************************************************************/
 
 
-void render_shutdown(void)
-{
-}
-
 /* Initialize the rendering data */
 void render_init(void)
 {
@@ -209,13 +205,8 @@ void render_init(void)
 /* Reset the rendering data */
 void render_reset(void)
 {
-    int i;
-
-    /* Clear display bitmap */
-    memset(bitmap.data, 0, 196608);
-
     /* Clear palette */
-    for(i = 0; i < PALETTE_SIZE; i++)
+    for(int i = 0; i < PALETTE_SIZE; i++)
     {
         palette_sync(i, 1);
     }
@@ -230,7 +221,7 @@ void render_reset(void)
 void render_line(int line)
 {
     /* Ensure we're within the viewport range */
-    if(line >= vdp.height)
+    if(line >= 192)
         return;
 
     /* Point to current line in output buffer */
@@ -282,7 +273,7 @@ static inline uint32_t get_sprite_tile_row(uint16_t attr, int row)
 void render_bg_sms(int line)
 {
     int locked = 0;
-    int yscroll_mask = (vdp.extended) ? 256 : 224;
+    int yscroll_mask = 224;
     int v_line = (line + vdp.reg[9]) % yscroll_mask;
     int v_row  = (v_line & 7);
     int hscroll = ((vdp.reg[0] & 0x40) && (line < 0x10)) ? 0 : (0x100 - vdp.reg[8]);
@@ -388,7 +379,7 @@ void render_obj_sms(int line)
         int yp = st[i];
 
         /* Found end of sprite list marker for non-extended modes? */
-        if(vdp.extended == 0 && yp == 208)
+        if(yp == 208)
             goto end;
 
         /* Actual Y position is +1 */
@@ -545,8 +536,8 @@ void palette_sync(int index, int force)
 void remap_internal_to_host(int line)
 {
     int i;
-    uint32_t *p = (uint32_t *)&bitmap.data[(line * 1024)];
-    for(i = bitmap.viewport.x; i < bitmap.viewport.w + bitmap.viewport.x; i++)
+    uint32_t *p = (uint32_t *)&pixels[(line * 1024)];
+    for(i = 0; i < 256; i++)
     {
         p[i] = pixel[ internal_buffer[i] & PIXEL_MASK ];
     }

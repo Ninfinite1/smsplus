@@ -116,8 +116,6 @@ void FM_SetContext(uint8_t *data)
 
     /* If we are loading a save state, we want to update the YM2413 context
        but not actually write to the current YM2413 emulator. */
-    if(!snd.enabled || !sms.use_fm)
-        return;
 
     FM_Write(0, 0x0E);
     FM_Write(1, reg[0x0E]);

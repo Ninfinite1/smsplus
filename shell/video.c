@@ -11,7 +11,6 @@
 
 #include "video.h"
 
-static uint8_t *pixels = NULL;
 
 static int renderwidth, renderheight;
 
@@ -42,14 +41,6 @@ static GLuint fshader;
 static GLuint gl_shader_prog = 0;
 static GLuint gl_texture_id = 0;
 
-
-void smsp_video_create_buffer() {
-	// Create video buffer
-	// 196608 is the height and width of the screen multiplied by the granularity
-	pixels = calloc(196608, 1);
-}
-
-uint8_t *smsp_video_pixels_ptr() { return pixels; }
 
 void ogl_render() {
 	// Render the scene

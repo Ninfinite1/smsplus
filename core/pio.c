@@ -59,79 +59,34 @@ void pio_reset(void)
     ioctrl_w(0xFF);
 }
 
-
-void pio_shutdown(void)
-{
-    /* Nothing to do */
-}
-
 void ioctrl_w(uint8_t data)
 {
     sms.ioctrl = data;
     io_current = &io_lut[1][data];
 }
 
-uint8_t input_r(int offset)
+uint8_t input_r()
 {
     uint8_t temp = 0xFF;
 
-    /*
-        If I/O chip is disabled, reads return last byte of instruction that
-        read the I/O port.
-    */
-    if(sms.memctrl & 0x04)
-        return z80_read_unmapped();
+    /* Input port #0 */
 
-    offset &= 1;
-    if(offset == 0)
-    {
-        /* Input port #0 */
+    if(input.pad[0] & INPUT_UP)         temp &= ~0x01; /* D0 */
+    if(input.pad[0] & INPUT_DOWN)       temp &= ~0x02; /* D1 */
+    if(input.pad[0] & INPUT_LEFT)       temp &= ~0x04; /* D2 */
+    if(input.pad[0] & INPUT_RIGHT)      temp &= ~0x08; /* D3 */
+    if(input.pad[0] & INPUT_BUTTON2)    temp &= ~0x10; /* TL */
+    if(input.pad[0] & INPUT_BUTTON1)    temp &= ~0x20; /* TR */
 
-        if(input.pad[0] & INPUT_UP)         temp &= ~0x01; /* D0 */
-        if(input.pad[0] & INPUT_DOWN)       temp &= ~0x02; /* D1 */
-        if(input.pad[0] & INPUT_LEFT)       temp &= ~0x04; /* D2 */
-        if(input.pad[0] & INPUT_RIGHT)      temp &= ~0x08; /* D3 */
-        if(input.pad[0] & INPUT_BUTTON2)    temp &= ~0x10; /* TL */
-        if(input.pad[0] & INPUT_BUTTON1)    temp &= ~0x20; /* TR */
+    if(input.pad[1] & INPUT_UP)     temp &= ~0x40; /* D0 */
+    if(input.pad[1] & INPUT_DOWN)   temp &= ~0x80; /* D1 */
 
-        if(input.pad[1] & INPUT_UP)     temp &= ~0x40; /* D0 */
-        if(input.pad[1] & INPUT_DOWN)   temp &= ~0x80; /* D1 */
-
-        /* Adjust TR state if it is an output */
-        if(io_current->tr_dir[0] == PIN_DIR_OUT) {
-            temp &= ~0x20;
-            temp |= (io_current->tr_level[0] == PIN_LVL_HI) ? 0x20 : 0x00;
-        }
+    /* Adjust TR state if it is an output */
+    if(io_current->tr_dir[0] == PIN_DIR_OUT) {
+        temp &= ~0x20;
+        temp |= (io_current->tr_level[0] == PIN_LVL_HI) ? 0x20 : 0x00;
     }
-    else
-    {
-        /* Input port #1 */
 
-        if(input.pad[1] & INPUT_LEFT)       temp &= ~0x01; /* D2 */
-        if(input.pad[1] & INPUT_RIGHT)      temp &= ~0x02; /* D3 */
-        if(input.pad[1] & INPUT_BUTTON2)    temp &= ~0x04; /* TL */
-        if(input.pad[1] & INPUT_BUTTON1)    temp &= ~0x08; /* TR */
-
-        /* Adjust TR state if it is an output */
-        if(io_current->tr_dir[1] == PIN_DIR_OUT) {
-            temp &= ~0x08;
-            temp |= (io_current->tr_level[1] == PIN_LVL_HI) ? 0x08 : 0x00;
-        }
-        
-        /* Adjust TH state if it is an output */
-        if(io_current->th_dir[1] == PIN_DIR_OUT) {
-            temp &= ~0x80;
-            temp |= (io_current->th_level[1] == PIN_LVL_HI) ? 0x80 : 0x00;
-        }
-
-
-
-        /* Adjust TH state if it is an output */
-        if(io_current->th_dir[0] == PIN_DIR_OUT) {
-            temp &= ~0x40;
-            temp |= (io_current->th_level[0] == PIN_LVL_HI) ? 0x40 : 0x00;
-        }
-    }
     return temp;
 }
 

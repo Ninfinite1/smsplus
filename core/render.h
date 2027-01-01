@@ -8,6 +8,8 @@
 /* Used for blanking a line in whole or in part */
 #define BACKDROP_COLOR      (0x10 | (vdp.reg[7] & 0x0F))
 
+extern uint8_t *pixels;
+
 extern uint8_t sms_cram_expand_table[4];
 extern uint8_t gg_cram_expand_table[16];
 extern void (*render_bg)(int line);
@@ -25,7 +27,6 @@ extern uint8_t bp_expand[256][8];
 extern uint8_t lut[0x10000];
 extern uint32_t bp_lut[0x20000];
 
-void render_shutdown(void);
 void render_init(void);
 void render_reset(void);
 void render_line(int line);
